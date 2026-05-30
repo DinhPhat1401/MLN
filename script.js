@@ -166,16 +166,22 @@ function renderStationPage() {
       return;
     }
 
-    const allCorrect = quizItems.every((quizItem) => {
+    let allCorrect = true;
+
+    quizItems.forEach((quizItem) => {
       const questionIndex = Number(quizItem.dataset.question);
       const currentQuiz = data.quiz[questionIndex];
       const selected = quizItem.querySelector('input[type="radio"]:checked');
 
       if (!selected) {
-        return false;
+        allCorrect = false;
+        return;
       }
 
-      return showFeedback(quizItem, currentQuiz, Number(selected.value));
+      const isCorrect = showFeedback(quizItem, currentQuiz, Number(selected.value));
+      if (!isCorrect) {
+        allCorrect = false;
+      }
     });
 
     if (allCorrect) {
