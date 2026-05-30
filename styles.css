@@ -80,8 +80,8 @@ body::before {
 h1,
 h2,
 h3 {
-  font-family: "DM Serif Display", Georgia, serif;
-  font-weight: 400;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
   line-height: 1.08;
   margin: 0;
 }
@@ -170,7 +170,8 @@ h1 {
 .panel-card span {
   display: block;
   font-size: 2.1rem;
-  font-family: "DM Serif Display", Georgia, serif;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
   color: var(--brand);
 }
 
