@@ -396,6 +396,12 @@ h1 {
   gap: 14px;
 }
 
+.quiz-footer {
+  margin-top: 4px;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .quiz-item {
   padding: 18px;
 }
@@ -468,6 +474,13 @@ h1 {
 .quiz-feedback strong {
   display: block;
   margin-bottom: 4px;
+}
+
+.quiz-check:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .station-page[data-locked="true"] .station-layout,

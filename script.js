@@ -22,7 +22,7 @@ function renderSection(section) {
 }
 
 function renderQuiz(stationId, quizItems) {
-  return quizItems
+  const quizMarkup = quizItems
     .map(
       (item, index) => `
         <article class="quiz-item" data-question="${index}">
@@ -39,14 +39,18 @@ function renderQuiz(stationId, quizItems) {
               )
               .join("")}
           </div>
-          <div class="quiz-actions">
-            <button type="button" class="quiz-check">Kiểm tra đáp án</button>
-          </div>
           <div class="quiz-feedback" aria-live="polite"></div>
         </article>
       `
     )
     .join("");
+
+  return `
+    ${quizMarkup}
+    <div class="quiz-footer">
+      <button type="button" class="quiz-check quiz-check--final" data-quiz-submit>Kiểm tra kết quả</button>
+    </div>
+  `;
 }
 
 function renderStationPage() {
@@ -86,7 +90,7 @@ function renderStationPage() {
   lessonGrid.innerHTML = data.sections.map(renderSection).join("");
   quizHeader.innerHTML = `
     <h3>10 câu hỏi trắc nghiệm ôn tập</h3>
-    <p>Chọn một đáp án cho từng câu. Hệ thống sẽ báo đúng/sai và giải thích ngay sau khi kiểm tra.</p>
+    <p>Chọn xong toàn bộ đáp án rồi bấm nút kiểm tra ở cuối phần trắc nghiệm để xem kết quả và giải thích.</p>
   `;
   quizContainer.innerHTML = renderQuiz(`station-${data.step}`, data.quiz);
 
@@ -119,32 +123,18 @@ function renderStationPage() {
     }
   }
 
-  const quizState = data.quiz.map(() => false);
+  const quizItems = Array.from(quizContainer.querySelectorAll(".quiz-item"));
+  const submitButton = quizContainer.querySelector("[data-quiz-submit]");
 
-  quizContainer.addEventListener("click", (event) => {
-    const button = event.target.closest(".quiz-check");
-    if (!button) {
-      return;
-    }
+  function updateSubmitButtonState() {
+    const allAnswered = quizItems.every((quizItem) => quizItem.querySelector('input[type="radio"]:checked'));
+    submitButton.disabled = !allAnswered;
+    submitButton.textContent = allAnswered ? "Kiểm tra kết quả" : "Hãy chọn đủ đáp án trước khi kiểm tra";
+  }
 
-    const quizItem = button.closest(".quiz-item");
-    if (!quizItem) {
-      return;
-    }
-
-    const questionIndex = Number(quizItem.dataset.question);
-    const currentQuiz = data.quiz[questionIndex];
-    const selected = quizItem.querySelector('input[type="radio"]:checked');
+  function showFeedback(quizItem, currentQuiz, selectedIndex) {
     const feedback = quizItem.querySelector(".quiz-feedback");
-
-    if (!selected) {
-      feedback.className = "quiz-feedback is-visible wrong";
-      feedback.innerHTML = "<strong>Hãy chọn một đáp án trước khi kiểm tra.</strong>";
-      return;
-    }
-
-    const chosenIndex = Number(selected.value);
-    const isCorrect = chosenIndex === currentQuiz.answer;
+    const isCorrect = selectedIndex === currentQuiz.answer;
     const answerLabel = currentQuiz.options[currentQuiz.answer];
 
     feedback.className = `quiz-feedback is-visible ${isCorrect ? "correct" : "wrong"}`;
@@ -154,20 +144,48 @@ function renderStationPage() {
       <div>${currentQuiz.explanation}</div>
     `;
 
-    if (isCorrect && !quizState[questionIndex]) {
-      quizState[questionIndex] = true;
+    if (isCorrect) {
       quizItem.classList.add("is-correct");
       quizItem.querySelectorAll("input").forEach((input) => {
         input.disabled = true;
       });
-      button.textContent = "Đã đúng";
-      button.disabled = true;
     }
 
-    if (quizState.every(Boolean)) {
+    return isCorrect;
+  }
+
+  quizContainer.addEventListener("change", (event) => {
+    if (event.target.matches('input[type="radio"]')) {
+      updateSubmitButtonState();
+    }
+  });
+
+  submitButton.addEventListener("click", () => {
+    const allAnswered = quizItems.every((quizItem) => quizItem.querySelector('input[type="radio"]:checked'));
+    if (!allAnswered) {
+      return;
+    }
+
+    const allCorrect = quizItems.every((quizItem) => {
+      const questionIndex = Number(quizItem.dataset.question);
+      const currentQuiz = data.quiz[questionIndex];
+      const selected = quizItem.querySelector('input[type="radio"]:checked');
+
+      if (!selected) {
+        return false;
+      }
+
+      return showFeedback(quizItem, currentQuiz, Number(selected.value));
+    });
+
+    if (allCorrect) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Đã hoàn thành";
       markComplete();
     }
   });
+
+  updateSubmitButtonState();
 
   completedBanner.hidden = true;
 }
